@@ -39,21 +39,14 @@ let cachedWaves = null;
 const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
 const BASE_FREQ = 130.81; // C3
 
-function initAudio() {
-  if (audioCtx) return;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-  const comp = audioCtx.createDynamicsCompressor();
-  comp.threshold.value = -16;
-  comp.knee.value = 6;
-  comp.ratio.value = 5;
-  comp.attack.value = 0.003;
-  comp.release.value = 0.15;
-  comp.connect(audioCtx.destination);
-
-  masterGain = audioCtx.createGain();
-  masterGain.gain.value = 0.55;
-  masterGain.connect(comp);
+async function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.65;
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
 }
 
 function buildWaves() {
@@ -84,14 +77,14 @@ function rowToFreq(row) {
 }
 
 function playNote(row, col) {
-  if (!soundEnabled || !audioCtx) return;
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
 
+  try {
   const waves = buildWaves();
   const freq  = rowToFreq(row);
   const zone  = Math.min(3, Math.floor(col * 4 / cols));
   const now   = audioCtx.currentTime;
-  const dur   = 0.38;
+  const dur   = 0.5;
 
   const osc  = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -101,20 +94,29 @@ function playNote(row, col) {
   else                 osc.setPeriodicWave(waves[zone]);
 
   osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.setValueAtTime(0.25, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
   osc.connect(gain);
   gain.connect(masterGain);
   osc.start(now);
   osc.stop(now + dur + 0.05);
+  } catch (e) { console.error('playNote:', e); }
 }
 
-soundBtn.addEventListener('click', () => {
+soundBtn.addEventListener('click', async () => {
   soundEnabled = !soundEnabled;
   if (soundEnabled) {
-    initAudio();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    await initAudio();
+    // 確認用テストビープ
+    const osc = audioCtx.createOscillator();
+    const g   = audioCtx.createGain();
+    osc.frequency.value = 523.25; // C5
+    osc.type = 'sine';
+    g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.3);
     soundBtn.textContent = '音: ON';
     soundBtn.classList.add('active');
   } else {
