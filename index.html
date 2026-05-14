@@ -8,30 +8,36 @@
 </head>
 <body>
   <div class="layout">
-    <nav class="sidebar">
-      <div class="sidebar-header">
-        <h1>My Site</h1>
+    <nav class="sidebar" id="sidebar">
+      <button class="sidebar-toggle" id="sidebarToggle" title="サイドバーを折りたたむ">◀</button>
+      <div class="sidebar-inner">
+        <div class="sidebar-header">
+          <h1>My Site</h1>
+        </div>
+        <ul class="nav-links">
+          <li><a href="index.html" class="active">ホーム</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="blog.html">ブログ</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
       </div>
-      <ul class="nav-links">
-        <li><a href="index.html" class="active">ホーム</a></li>
-        <li><a href="about.html">About</a></li>
-        <li><a href="blog.html">ブログ</a></li>
-        <li><a href="contact.html">お問い合わせ</a></li>
-      </ul>
     </nav>
 
     <main class="content">
       <section class="hero">
         <h2>Conway's Game of Life</h2>
-        <p>セルオートマトンのシミュレーションです。セルをクリックして生死を切り替えられます。</p>
+        <p>縦軸: 音階 (Cメジャースケール) &nbsp;|&nbsp; 横軸: 音色 (サイン → 三角 → のこぎり → 矩形)</p>
         <div class="controls">
           <button id="startBtn">スタート</button>
           <button id="stopBtn" disabled>ストップ</button>
           <button id="clearBtn">クリア</button>
           <button id="randomBtn">ランダム</button>
+          <button id="soundBtn">音: OFF</button>
           <label>速度: <input type="range" id="speedSlider" min="1" max="30" value="10"></label>
         </div>
-        <canvas id="gameCanvas"></canvas>
+        <div class="canvas-wrapper">
+          <canvas id="gameCanvas"></canvas>
+        </div>
       </section>
     </main>
   </div>
