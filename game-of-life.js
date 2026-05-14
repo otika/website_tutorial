@@ -13,6 +13,8 @@ const startBtn   = document.getElementById('startBtn');
 const stopBtn    = document.getElementById('stopBtn');
 const clearBtn   = document.getElementById('clearBtn');
 const randomBtn  = document.getElementById('randomBtn');
+const powerBtn   = document.getElementById('powerBtn');
+const unisonBtn  = document.getElementById('unisonBtn');
 const soundBtn   = document.getElementById('soundBtn');
 const speedSlider = document.getElementById('speedSlider');
 const sidebar    = document.getElementById('sidebar');
@@ -33,7 +35,9 @@ sidebar.addEventListener('transitionend', e => {
 let audioCtx    = null;
 let masterGain  = null;
 let soundEnabled = false;
-let cachedWaves = null;
+let cachedWaves  = null;
+let powerChord   = false; // root + perfect fifth
+let unisonMode   = false; // 2 oscillators detuned ±12 cents
 
 // Cメジャースケール (半音オフセット)
 const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
@@ -83,27 +87,40 @@ function playNote(row, col) {
   if (!soundEnabled || !audioCtx || audioCtx.state === 'closed') return;
 
   try {
-  const waves = buildWaves();
-  const freq  = rowToFreq(row);
-  const zone  = Math.min(3, Math.floor(col * 4 / cols));
-  const now   = audioCtx.currentTime;
-  const dur   = 0.5;
+    const waves    = buildWaves();
+    const baseFreq = rowToFreq(row);
+    const zone     = Math.min(3, Math.floor(col * 4 / cols));
+    const now      = audioCtx.currentTime;
+    const dur      = 0.5;
 
-  const osc  = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+    // パワーコード: ルート + 完全5度 (7半音上)
+    const freqs   = powerChord ? [baseFreq, baseFreq * Math.pow(2, 7/12)] : [baseFreq];
+    // ユニゾン: ±12セントずらした2オシレーター
+    const detunes = unisonMode ? [-12, 12] : [0];
 
-  if (zone === 0)      osc.type = 'sine';
-  else if (zone === 1) osc.type = 'triangle';
-  else                 osc.setPeriodicWave(waves[zone]);
+    // 音量をオシレーター数に応じてスケール (知覚音量≈sqrt則)
+    const gainVal = 0.25 / Math.sqrt(freqs.length * detunes.length);
 
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0.25, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    for (const f of freqs) {
+      for (const d of detunes) {
+        const osc  = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
 
-  osc.connect(gain);
-  gain.connect(masterGain);
-  osc.start(now);
-  osc.stop(now + dur + 0.05);
+        if (zone === 0)      osc.type = 'sine';
+        else if (zone === 1) osc.type = 'triangle';
+        else                 osc.setPeriodicWave(waves[zone]);
+
+        osc.frequency.value = f;
+        osc.detune.value    = d;
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
+      }
+    }
   } catch (e) { console.error('playNote:', e); }
 }
 
@@ -127,6 +144,16 @@ soundBtn.addEventListener('click', () => {
     soundBtn.textContent = '音: OFF';
     soundBtn.classList.remove('active');
   }
+});
+
+powerBtn.addEventListener('click', () => {
+  powerChord = !powerChord;
+  powerBtn.classList.toggle('active', powerChord);
+});
+
+unisonBtn.addEventListener('click', () => {
+  unisonMode = !unisonMode;
+  unisonBtn.classList.toggle('active', unisonMode);
 });
 
 // ===== Game of Life =====
