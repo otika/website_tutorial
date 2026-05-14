@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Website</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h1>My Site</h1>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html" class="active">ホーム</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="blog.html">ブログ</a></li>
+        <li><a href="contact.html">お問い合わせ</a></li>
+      </ul>
+    </nav>
+
+    <main class="content">
+      <section class="hero">
+        <h2>Conway's Game of Life</h2>
+        <p>セルオートマトンのシミュレーションです。セルをクリックして生死を切り替えられます。</p>
+        <div class="controls">
+          <button id="startBtn">スタート</button>
+          <button id="stopBtn" disabled>ストップ</button>
+          <button id="clearBtn">クリア</button>
+          <button id="randomBtn">ランダム</button>
+          <label>速度: <input type="range" id="speedSlider" min="1" max="30" value="10"></label>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+      </section>
+    </main>
+  </div>
+
+  <script src="game-of-life.js"></script>
+</body>
+</html>
