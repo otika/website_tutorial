@@ -39,14 +39,16 @@ let cachedWaves = null;
 const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
 const BASE_FREQ = 130.81; // C3
 
-async function initAudio() {
+function initAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = audioCtx.createGain();
     masterGain.gain.value = 0.65;
     masterGain.connect(audioCtx.destination);
   }
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  // iOS WebKit requires resume() to be called synchronously inside a user gesture.
+  // Do NOT await here — the gesture context would be lost across the microtask boundary.
+  if (audioCtx.state !== 'running') audioCtx.resume();
 }
 
 function buildWaves() {
@@ -77,7 +79,8 @@ function rowToFreq(row) {
 }
 
 function playNote(row, col) {
-  if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+  // Allow 'suspended'/'interrupted' too — notes will play once context resumes.
+  if (!soundEnabled || !audioCtx || audioCtx.state === 'closed') return;
 
   try {
   const waves = buildWaves();
@@ -104,19 +107,20 @@ function playNote(row, col) {
   } catch (e) { console.error('playNote:', e); }
 }
 
-soundBtn.addEventListener('click', async () => {
+soundBtn.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
   if (soundEnabled) {
-    await initAudio();
-    // 確認用テストビープ
+    initAudio(); // synchronous — resume() must be called inside the gesture handler
+    // 確認用テストビープ (context が起動中でなければ resume 後に自動再生される)
     const osc = audioCtx.createOscillator();
     const g   = audioCtx.createGain();
+    const t   = audioCtx.currentTime;
     osc.frequency.value = 523.25; // C5
     osc.type = 'sine';
-    g.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+    g.gain.setValueAtTime(0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
     osc.connect(g); g.connect(masterGain);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    osc.start(t); osc.stop(t + 0.3);
     soundBtn.textContent = '音: ON';
     soundBtn.classList.add('active');
   } else {
