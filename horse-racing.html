@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>競馬予想ツール | My Site</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ===== Horse Racing Tool ===== */
+    .racing-layout {
+      display: flex;
+      gap: 1.5rem;
+      width: 100%;
+      height: 100%;
+      padding: 1.2rem 1.5rem 1rem;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .racing-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #3a3a6a transparent;
+    }
+
+    .input-panel {
+      flex: 1;
+      min-width: 360px;
+      max-width: 600px;
+    }
+
+    .result-panel {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    /* Race settings */
+    .race-settings {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+    }
+
+    .race-settings h3 {
+      color: #7c6af5;
+      font-size: 0.9rem;
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .race-settings-fields {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .race-settings label {
+      color: #8080a0;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .race-settings input,
+    .race-settings select {
+      background: #252545;
+      border: 1px solid #3a3a6a;
+      border-radius: 5px;
+      color: #e0e0f0;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.85rem;
+      outline: none;
+      width: 130px;
+    }
+
+    .race-settings input:focus,
+    .race-settings select:focus {
+      border-color: #7c6af5;
+    }
+
+    /* Section titles */
+    .section-title {
+      color: #7c6af5;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .section-title span { flex: 1; }
+
+    /* Horse list */
+    #horseList {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .horse-row {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      transition: border-color 0.15s;
+    }
+
+    .horse-row:hover {
+      border-color: #3a3a6a;
+    }
+
+    .horse-row-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .horse-num {
+      background: #252545;
+      color: #7c6af5;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      min-width: 32px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .horse-name {
+      flex: 1;
+      background: #252545;
+      border: 1px solid #3a3a6a;
+      border-radius: 5px;
+      color: #e0e0f0;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .horse-name:focus {
+      border-color: #7c6af5;
+    }
+
+    .remove-btn {
+      background: transparent;
+      border: 1px solid #3a3a6a;
+      border-radius: 4px;
+      color: #6060a0;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .remove-btn:hover {
+      background: #3a1a2a;
+      color: #ff6080;
+      border-color: #ff6080;
+    }
+
+    .horse-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .horse-fields label {
+      color: #6060a0;
+      font-size: 0.73rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .horse-fields input,
+    .horse-fields select {
+      background: #12121f;
+      border: 1px solid #2a2a4a;
+      border-radius: 4px;
+      color: #c0c0e0;
+      padding: 0.3rem 0.4rem;
+      font-size: 0.8rem;
+      outline: none;
+      width: 100%;
+    }
+
+    .horse-fields input:focus,
+    .horse-fields select:focus {
+      border-color: #5a4ac0;
+    }
+
+    /* Action buttons */
+    .action-buttons {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.45rem 1.1rem;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: #4a3ab0;
+      border-color: #7c6af5;
+      color: #e0e0ff;
+    }
+
+    .btn-primary:hover {
+      background: #5a4ac0;
+      border-color: #9c8aff;
+    }
+
+    .btn-secondary {
+      background: #252545;
+      border-color: #3a3a6a;
+      color: #a0a0c0;
+    }
+
+    .btn-secondary:hover {
+      background: #3a3a6a;
+      color: #e0e0f0;
+    }
+
+    .btn-add {
+      background: #1a2a1a;
+      border-color: #2a5a2a;
+      color: #80c080;
+      font-size: 0.8rem;
+    }
+
+    .btn-add:hover {
+      background: #2a4a2a;
+      border-color: #4a9a4a;
+      color: #a0e0a0;
+    }
+
+    /* ===== Results ===== */
+    #resultSection {
+      display: none;
+    }
+
+    .result-title {
+      color: #7c6af5;
+      font-size: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .result-title small {
+      color: #5050a0;
+      font-weight: normal;
+      font-size: 0.75rem;
+      margin-left: 0.5rem;
+    }
+
+    .result-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .summary-box {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+    }
+
+    .summary-box.wide {
+      grid-column: span 2;
+      border-color: #4a3a8a;
+      background: #1e1a38;
+    }
+
+    .summary-label {
+      font-size: 0.7rem;
+      color: #6060a0;
+      margin-bottom: 0.25rem;
+    }
+
+    .summary-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #c0b0ff;
+    }
+
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .result-row {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 9px;
+      padding: 0.7rem 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      transition: border-color 0.15s;
+    }
+
+    .result-row.rank-1 { border-color: #c0a000; background: #1e1c10; }
+    .result-row.rank-2 { border-color: #808080; background: #1a1a1e; }
+    .result-row.rank-3 { border-color: #8a4a20; background: #1e1810; }
+
+    .result-rank {
+      font-size: 1.3rem;
+      min-width: 36px;
+      text-align: center;
+      flex-shrink: 0;
+      line-height: 1;
+      padding-top: 0.1rem;
+    }
+
+    .result-main { flex: 1; min-width: 0; }
+
+    .result-name-line {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-mark {
+      color: #f0c040;
+      font-weight: 700;
+      font-size: 0.9rem;
+      min-width: 16px;
+    }
+
+    .result-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #e0e0f0;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-score {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #9c8aff;
+      white-space: nowrap;
+    }
+
+    .result-bar-wrap {
+      background: #12121f;
+      border-radius: 3px;
+      height: 5px;
+      margin-bottom: 0.4rem;
+      overflow: hidden;
+    }
+
+    .result-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #4a3ab0, #7c6af5);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    .result-factors {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .result-factors span {
+      font-size: 0.68rem;
+      color: #5060a0;
+      background: #12121f;
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .result-odds {
+      font-size: 0.8rem;
+      color: #6080a0;
+      white-space: nowrap;
+      padding-top: 0.15rem;
+      min-width: 42px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .result-note {
+      margin-top: 0.8rem;
+      font-size: 0.7rem;
+      color: #404060;
+      line-height: 1.5;
+    }
+
+    .error-msg {
+      color: #ff6080;
+      font-size: 0.9rem;
+      background: #1e1010;
+      border: 1px solid #5a2030;
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+    }
+
+    /* Page title */
+    .racing-title {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .racing-title h2 {
+      font-size: 1.4rem;
+      color: #7c6af5;
+    }
+
+    .racing-title p {
+      color: #6060a0;
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar">
+      <button class="sidebar-toggle" id="sidebarToggle" title="サイドバーを折りたたむ">◀</button>
+      <div class="sidebar-inner">
+        <div class="sidebar-header">
+          <h1>My Site</h1>
+        </div>
+        <ul class="nav-links">
+          <li><a href="index.html">ホーム</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="blog.html">ブログ</a></li>
+          <li><a href="horse-racing.html" class="active">競馬予想</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="content">
+      <div class="racing-layout">
+
+        <!-- Left: Input Panel -->
+        <div class="racing-panel input-panel">
+
+          <div class="racing-title">
+            <h2>🏇 競馬予想ツール</h2>
+            <p>馬の情報を入力して、スコアリングによる着順を予想します</p>
+          </div>
+
+          <!-- Race Settings -->
+          <div class="race-settings">
+            <h3>🏁 レース設定</h3>
+            <div class="race-settings-fields">
+              <label>距離 (m)
+                <input type="number" id="raceDistance" min="800" max="3600" step="100" value="1600" placeholder="1600">
+              </label>
+              <label>馬場状態
+                <select id="raceTrack">
+                  <option value="良">良</option>
+                  <option value="稍重">稍重</option>
+                  <option value="重">重</option>
+                  <option value="不良">不良</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Horse Entry List -->
+          <div class="section-title">
+            <span>出走馬一覧</span>
+            <button class="btn btn-add" id="addHorseBtn">＋ 馬を追加</button>
+          </div>
+          <div id="horseList"></div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="predictBtn">🔮 予想する</button>
+            <button class="btn btn-secondary" id="sampleBtn">サンプル読込</button>
+            <button class="btn btn-secondary" id="clearBtn">クリア</button>
+          </div>
+        </div>
+
+        <!-- Right: Result Panel -->
+        <div class="racing-panel result-panel">
+          <div id="resultSection"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="horse-racing.js"></script>
+</body>
+</html>
